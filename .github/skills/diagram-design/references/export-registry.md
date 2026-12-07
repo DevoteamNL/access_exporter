@@ -12,13 +12,13 @@ This reference describes manual registry output only. SVG/PNG rasterization is a
 
 The registry captures exactly what's already authored in the source HTML's `data-block-*` attributes (defined in [`semantic-patterns.md` § 8](semantic-patterns.md)) — nothing more. It is a **projection, not a second source of truth**: every value in the JSON must trace back to an attribute value literally present in the file. This procedure never infers, summarizes, or supplements a block's record from diagram text, node position, or its own judgment.
 
-Applies to Traceable block decomposition and to Procedure charts. A plain Tree diagram without `data-block-id` has no blocks to extract; see *Edge cases*. Procedure charts keep the ordinary block keys and add the typed extension below.
+The installed procedure below applies to Traceable block decomposition diagrams. A plain Tree diagram without `data-block-id` has no blocks to extract; see *Edge cases*. Procedure-chart registries require the upstream maintainer checkout and are not supported by this installed skill.
 
-### Procedure chart extension
+### Upstream-only Procedure chart extension
 
-For `<svg data-diagram="procedure-chart">`, include each block's authored `data-proc-*` attributes in a nested `procedure` object (drop only the prefix). Include a separate top-level `connectors` array in document order: `id` from `data-proc-connector-id`, `kind` from `data-proc-connector`, `from` and `to` from the activity IDs, and `artifact` from `data-proc-artifact` when supplied. This includes flows, custody handoffs, and information take-offs; illustrative trace events are not blocks or connectors. Do not add these keys to ordinary Tree exports.
+The `scripts/verify-procedure-chart.py --registry` command is available only in the upstream maintainer checkout that contains that script. It is not bundled with this installed skill. In that checkout, for `<svg data-diagram="procedure-chart">`, include each block's authored `data-proc-*` attributes in a nested `procedure` object (drop only the prefix). Include a separate top-level `connectors` array in document order: `id` from `data-proc-connector-id`, `kind` from `data-proc-connector`, `from` and `to` from the activity IDs, and `artifact` from `data-proc-artifact` when supplied. This includes flows, custody handoffs, and information take-offs; illustrative trace events are not blocks or connectors. Do not add these keys to ordinary Tree exports.
 
-No registry-export CLI is bundled with this installed skill. Follow the procedure below to read the authored attributes and produce the JSON sidecar; do not invoke an unbundled script.
+For installed-skill use, follow the procedure below to read Tree block attributes and produce the JSON sidecar. Do not present Procedure-chart export as available here.
 
 ## JSON schema
 
