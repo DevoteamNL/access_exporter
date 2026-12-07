@@ -10,21 +10,17 @@ from __future__ import annotations
 import posixpath
 import re
 from typing import Mapping
-
-from . import part_text
+from xml.etree import ElementTree
 
 THEME_REL_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme"
+_RELATIONSHIPS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+_PML = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 
 _MASTER_RE = re.compile(
     r"^ppt/(?P<group>slideMasters|notesMasters|handoutMasters)/"
     r"(?:slide|notes|handout)Master(?P<num>\d+)\.xml$"
 )
 _GROUP_ORDER = {"slideMasters": 0, "notesMasters": 1, "handoutMasters": 2}
-
-_RELATIONSHIP_RE = re.compile(
-    r"<Relationship\b[^>]*?(?:/>|>.*?</Relationship\s*>)", re.DOTALL
-)
-
 
 def _sort_key(name: str) -> tuple[int, int]:
     m = _MASTER_RE.match(name)
@@ -49,13 +45,17 @@ def _theme_rel(files: Mapping[str, bytes], master: str):
     rels = files.get(rels_path)
     if rels is None:
         return None
-    for element in _RELATIONSHIP_RE.findall(part_text(rels)):
-        if f'Type="{THEME_REL_TYPE}"' not in element:
+    try:
+        root = ElementTree.fromstring(rels)
+    except ElementTree.ParseError:
+        return None
+    for element in root.iter(f"{_RELATIONSHIPS}Relationship"):
+        if element.get("Type") != THEME_REL_TYPE:
             continue
-        target = re.search(r'\bTarget="([^"]+)"', element)
+        target = element.get("Target")
         if target is None:
             continue
-        return rels_path, element, _resolve(rels_path, target.group(1))
+        return rels_path, element, _resolve(rels_path, target)
     return None
 
 
@@ -65,18 +65,18 @@ def _masters(files: Mapping[str, bytes]) -> list[str]:
 
 _PRESENTATION = "ppt/presentation.xml"
 _NOTES_MASTERS = "ppt/notesMasters/"
-_IGNORABLE_RE = re.compile(r"<!--.*?-->|<\?.*?\?>", re.DOTALL)
-_AFTER_SLDIDLST_RE = re.compile(
-    r"<p:sldIdLst\b(?:[^>]*/>|[^>]*>.*?</p:sldIdLst\s*>)\s*(<[^>\s/]+)", re.DOTALL
-)
-
-
 def _notes_master_share_is_inert(files: Mapping[str, bytes]) -> bool:
     data = files.get(_PRESENTATION)
     if data is None:
         return False
-    match = _AFTER_SLDIDLST_RE.search(_IGNORABLE_RE.sub("", part_text(data)))
-    return match is not None and match.group(1) == "<p:notesMasterIdLst"
+    try:
+        children = list(ElementTree.fromstring(data))
+    except ElementTree.ParseError:
+        return False
+    for index, child in enumerate(children[:-1]):
+        if child.tag == f"{_PML}sldIdLst":
+            return children[index + 1].tag == f"{_PML}notesMasterIdLst"
+    return False
 
 
 def _shares(files: Mapping[str, bytes]):

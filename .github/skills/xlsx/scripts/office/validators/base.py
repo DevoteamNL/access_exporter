@@ -26,7 +26,6 @@ class BaseSchemaValidator:
 
     IGNORED_VALIDATION_ERRORS = [
         "hyphenationZone",
-        "purl.org/dc/terms",
     ]
 
     UNIQUE_ID_REQUIREMENTS = {

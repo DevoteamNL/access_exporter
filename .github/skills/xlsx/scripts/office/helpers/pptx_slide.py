@@ -62,7 +62,15 @@ def is_schema_verdict(error: str) -> bool:
 _PML = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 
-_NAMES_A_SHAPE = frozenset({f"{_PML}spTgt", f"{_PML}bldP", f"{_PML}bldGraphic"})
+_NAMES_A_SHAPE = frozenset(
+    {
+        f"{_PML}spTgt",
+        f"{_PML}bldP",
+        f"{_PML}bldGraphic",
+        f"{_PML}bldDgm",
+        f"{_PML}bldOleChart",
+    }
+)
 
 
 def _shape_id(value: str | None) -> int | str | None:
@@ -80,7 +88,11 @@ def stranded_animation_targets(root) -> list[str]:
         return []
 
     on_slide = {_shape_id(e.get("id")) for e in root.iter("{*}cNvPr")}
-    named = {_shape_id(e.get("spid")) for e in timing.iter(*_NAMES_A_SHAPE)} - {None}
+    named = {
+        _shape_id(e.get("spid"))
+        for e in timing.iter()
+        if e.tag in _NAMES_A_SHAPE
+    } - {None}
     stranded = named - on_slide
     return [
         f"<p:timing> animates shape id {spid if isinstance(spid, int) else repr(spid[:16])}, which is gone, so PowerPoint will "
